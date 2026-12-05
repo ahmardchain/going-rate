@@ -18,6 +18,7 @@ import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs
 import { classify } from "./core/serv.js";
 import { ledgerRows, paidSummary } from "./core/ledger.js";
 import { listedPrice, quote } from "./catalog.js";
+import { runGraph } from "./core/graph.js";
 import * as kp from "./kpass.js";
 
 const PAYMENT_NOTES = fileURLToPath(new URL("../data/payments.jsonl", import.meta.url));
@@ -29,7 +30,7 @@ const short = (v, n = 300) => { const s = typeof v === "string" ? v : JSON.strin
 
 const store = fileStore(fileURLToPath(new URL("../data/outcomes.local.jsonl", import.meta.url)));
 // Locally the CLI is the trusted writer: outcomes it records come from `kpass session status`.
-const env = { SERV_API_KEY: process.env.SERV_API_KEY, INGEST_TOKEN: "local-cli" };
+const env = { SERV_API_KEY: process.env.SERV_API_KEY, INGEST_TOKEN: "local-cli", GRAPH_PRICE_ID: process.env.GRAPH_PRICE_ID, GRAPH_SETTLE_ID: process.env.GRAPH_SETTLE_ID };
 const [cmd, ...rest] = process.argv.slice(2);
 const opt = (name) => { const i = rest.indexOf(`--${name}`); return i >= 0 ? rest[i + 1] : undefined; };
 
@@ -257,6 +258,36 @@ async function main() {
     result.generated_at = new Date().toISOString();
     writeFileSync(CONTRAST_JSON, JSON.stringify(result, null, 1) + "\n");
     console.log("\nWrote public/contrast.json. Run `going-rate ledger` to add the transaction.");
+    return;
+  }
+
+  // Graph 2 ("Settle the payment") over every real payment on the ledger: what happened,
+  // the listed-vs-charged check, whether the going rate should learn from it, and a note.
+  if (cmd === "settle") {
+    if (!env.GRAPH_SETTLE_ID) throw new Error("Set GRAPH_SETTLE_ID to graph 2's gr_ id (from the OpenServ console).");
+    const ledger = JSON.parse(readFileSync(LEDGER_JSON, "utf8"));
+    const [events, sessions] = await Promise.all([kp.paymentEvents(), kp.userSessions()]);
+    const byActivity = new Map(events.map((e) => [e.id, e]));
+    const bySession = new Map(sessions.map((s) => [s.id, s]));
+    for (const row of ledger.rows) {
+      const kite = byActivity.get(row.activity_id);
+      if (!kite) continue;
+      const policy = bySession.get(row.session_id)?.delegation?.payment_policy ?? {};
+      const s = bySession.get(row.session_id);
+      const input = {
+        task_summary: row.task_summary ?? row.request_url, task_type: row.task_type,
+        caps: { per_tx_usd: Number(policy.max_amount_per_tx) || null, total_usd: Number(policy.max_total_amount) || null,
+          ttl_hours: s ? Math.round((Date.parse(s.expires_at) - Date.parse(s.created_at)) / 36e5) : null },
+        listed_usd: row.listed_usd, quoted_usd: row.quoted_usd ?? null, kite,
+      };
+      const r = await runGraph(env.GRAPH_SETTLE_ID, input, { apiKey: env.SERV_API_KEY });
+      if (!r.ok) { console.log(`  ${row.at} ${row.service}: graph failed: ${r.error}`); continue; }
+      row.settle = { outcome: r.data.outcome, learn: r.data.learn, delta_pct: r.data.delta_pct, note: r.data.note, run_id: r.runId, graph_id: env.GRAPH_SETTLE_ID };
+      console.log(`  ${row.at} ${String(row.task_type).padEnd(17)} ${r.data.outcome.padEnd(20)} learn=${r.data.learn}  ${r.data.note}`);
+    }
+    ledger.settled_by_graph = env.GRAPH_SETTLE_ID;
+    writeFileSync(LEDGER_JSON, JSON.stringify(ledger, null, 1) + "\n");
+    console.log("Wrote graph notes into public/ledger.json.");
     return;
   }
 

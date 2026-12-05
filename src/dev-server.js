@@ -9,7 +9,7 @@ import { fileStore } from "./store-file.js";
 const PORT = Number(process.env.PORT || 8787);
 const root = (p) => fileURLToPath(new URL(p, import.meta.url));
 const store = fileStore(root("../data/outcomes.local.jsonl"));
-const env = { SERV_API_KEY: process.env.SERV_API_KEY, INGEST_TOKEN: process.env.INGEST_TOKEN };
+const env = { SERV_API_KEY: process.env.SERV_API_KEY, INGEST_TOKEN: process.env.INGEST_TOKEN, GRAPH_PRICE_ID: process.env.GRAPH_PRICE_ID, GRAPH_SETTLE_ID: process.env.GRAPH_SETTLE_ID };
 
 http.createServer(async (req, res) => {
   const url = `http://localhost:${PORT}${req.url}`;

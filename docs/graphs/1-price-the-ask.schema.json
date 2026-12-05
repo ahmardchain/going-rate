@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["valid", "error", "task_type", "n", "cue", "going_rate", "suggested", "times_usual_total", "explanation", "kite_task_summary"],
+  "properties": {
+    "valid": { "type": "boolean" },
+    "error": { "type": ["string", "null"] },
+    "task_type": { "type": ["string", "null"], "enum": ["data-api-lookup", "llm-inference", "image-generation", "audio-generation", "video-generation", "web-scraping", "cloud-compute", "other", null] },
+    "n": { "type": ["integer", "null"] },
+    "cue": { "type": ["string", "null"], "enum": ["in_line", "high", "low", "unknown", null] },
+    "going_rate": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["per_tx_usd", "total_usd", "ttl_hours"],
+      "properties": {
+        "per_tx_usd": { "$ref": "#/$defs/stats" },
+        "total_usd": { "$ref": "#/$defs/stats" },
+        "ttl_hours": { "$ref": "#/$defs/stats" }
+      }
+    },
+    "suggested": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["per_tx_usd", "total_usd", "ttl_hours"],
+      "properties": {
+        "per_tx_usd": { "type": "number" },
+        "total_usd": { "type": "number" },
+        "ttl_hours": { "type": "number" }
+      }
+    },
+    "times_usual_total": { "type": ["number", "null"] },
+    "explanation": { "type": ["string", "null"] },
+    "kite_task_summary": { "type": ["string", "null"] }
+  },
+  "$defs": {
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["p25", "median", "p75"],
+      "properties": { "p25": { "type": "number" }, "median": { "type": "number" }, "p75": { "type": "number" } }
+    }
+  }
+}

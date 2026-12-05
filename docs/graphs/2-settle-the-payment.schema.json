@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outcome", "approved", "rejected_by_user", "error_code", "charged_usd", "tx_hash", "chain", "settled", "delta_usd", "delta_pct", "cap_headroom_usd", "learn", "note"],
+  "properties": {
+    "outcome": { "type": "string", "enum": ["paid", "refused_per_payment", "refused_total", "pending", "rejected", "approved_unpaid"] },
+    "approved": { "type": "boolean" },
+    "rejected_by_user": { "type": "boolean" },
+    "error_code": { "type": ["string", "null"] },
+    "charged_usd": { "type": ["number", "null"] },
+    "tx_hash": { "type": ["string", "null"] },
+    "chain": { "type": ["string", "null"] },
+    "settled": { "type": "boolean" },
+    "delta_usd": { "type": ["number", "null"] },
+    "delta_pct": { "type": ["integer", "null"] },
+    "cap_headroom_usd": { "type": ["number", "null"] },
+    "learn": { "type": "boolean" },
+    "note": { "type": "string" }
+  }
+}

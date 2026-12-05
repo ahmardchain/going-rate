@@ -156,12 +156,17 @@ function renderCard(check) {
     </table>
     <ul class="notes">${c.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
     ${c.suggestion && c.overall !== "in_line" ? `<div class="suggest"><b>Going rate ask:</b> ${money(c.suggestion.per_tx_usd)} per payment, ${money(c.suggestion.total_usd)} total, ${c.suggestion.ttl_hours}h</div>` : ""}
-    <div class="serv">
+    ${c.graph ? `<div class="serv">
+      <div class="who">SERV Graph Sharding · ${esc(c.graph.id)}</div>
+      ${c.explanation ? esc(c.explanation.text) : ""}
+      <div class="ids">This card was run by graph 1 "Price the ask": script steps validate and compute the going rate, a Jev decision step picks the task type, an agent step writes this sentence.<br>
+        Graph run ${esc(c.graph.run_ids.at(-1) ?? "–")} · Going Rate's own code ${c.graph.agrees_with_code ? "agrees with the graph" : `disagrees (code says ${esc(c.graph.local_cue)})`}</div>
+    </div>` : `<div class="serv">
       <div class="who">SERV Reasoning · ${esc(c.serv?.model ?? "")}</div>
       ${c.explanation ? esc(c.explanation.text) : ""}
       <div class="ids">${c.explanation?.source === "serv" ? "Classified and explained by the OpenServ inference API, using only numbers computed in code." : "Classified by the OpenServ inference API. Explanation from a code template (SERV's sentence was unavailable or used a number it wasn't given)."}<br>
         Requests: classify ${esc(c.serv?.classify_request_id ?? "–")}${c.serv?.explain_request_id ? ` · explain ${esc(c.serv.explain_request_id)}` : ""}</div>
-    </div>
+    </div>`}
     ${c.kite_task_summary ? `<div class="kite-summary"><b>Sent to Kite as <code>--task-summary</code>:</b><br>${esc(c.kite_task_summary)}</div>` : ""}
     <div class="passkey">
       <button class="primary" data-decide="approved">Approve with passkey</button>

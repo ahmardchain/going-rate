@@ -7,6 +7,7 @@ import verified from "../data/verified-pool.json" with { type: "json" };
 import { classify, explain, explanationFacts, SERV_MODEL } from "./core/serv.js";
 import { buildCard, goingRate, suggestedCaps, kiteTaskSummary } from "./core/rates.js";
 import { TASK_TYPES, labelFor } from "./core/taxonomy.js";
+import { runGraph, compactPool } from "./core/graph.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -57,7 +58,7 @@ export async function handle(request, env, store) {
 
   try {
     if (url.pathname === "/api/config") {
-      return json({ model: SERV_MODEL, task_types: TASK_TYPES, seed_note: seed.note, seed_records: seed.records.length, verified_records: verified.records.length, verified_updated_at: verified.updated_at });
+      return json({ model: SERV_MODEL, task_types: TASK_TYPES, seed_note: seed.note, seed_records: seed.records.length, verified_records: verified.records.length, verified_updated_at: verified.updated_at, graphs: { price: env.GRAPH_PRICE_ID ?? null, settle: env.GRAPH_SETTLE_ID ?? null } });
     }
 
     // Kite-verified session decisions (real approvals and rejections), for the ledger page.
@@ -96,6 +97,13 @@ export async function handle(request, env, store) {
         ttl_hours: num(body.ttl_hours, "ttl_hours", 24 * 30),
       };
       if (ask && ask.per_tx_usd > ask.total_usd) throw new RangeError("per_tx_usd can't exceed total_usd");
+
+      // Graph Sharding path: graph 1 ("Price the ask") runs the card end to end.
+      if (env.GRAPH_PRICE_ID) {
+        const viaGraph = await graphCheck(body, ask, atRate);
+        if (viaGraph) return viaGraph;
+      }
+
       const { task_summary, payment_context, classification } = await classifyOrFail(body, env);
       if (atRate && classification.ok) {
         const sug = suggestedCaps(goingRate(await pool(store, sid), classification.task_type));
@@ -104,6 +112,52 @@ export async function handle(request, env, store) {
       }
       if (atRate) return json({ task_summary, classification, card: null });
       return handleCard({ task_summary, payment_context, classification, ask });
+    }
+
+    // Runs graph 1 for one ask (or, at the going rate, once for the suggestion and once on it).
+    // Returns a Response, or null to fall back to the direct-call path if the graph fails.
+    async function graphCheck(reqBody, ask, atRate) {
+      const task_summary = String(reqBody.task_summary ?? "").trim().slice(0, 500);
+      if (!task_summary) throw new RangeError("task_summary is required");
+      const payment_context = reqBody.payment_context ? String(reqBody.payment_context).slice(0, 200) : null;
+      const records = await pool(store, sid);
+      const compact = compactPool(records);
+      const opts = { apiKey: env.SERV_API_KEY, fetchImpl: env.fetchImpl };
+      const runs = [];
+      let theAsk = ask;
+      if (atRate) {
+        // Any valid ask works for the first run; we only read its task type and suggestion.
+        const probe = await runGraph(env.GRAPH_PRICE_ID, { task_summary, payment_context, ask: { per_tx_usd: 1, total_usd: 1, ttl_hours: 1 }, pool: compact }, opts);
+        runs.push(probe.runId);
+        if (!probe.ok || !probe.data?.suggested) return null;
+        theAsk = probe.data.suggested;
+      }
+      const run = await runGraph(env.GRAPH_PRICE_ID, { task_summary, payment_context, ask: theAsk, pool: compact }, opts);
+      runs.push(run.runId);
+      if (!run.ok || !run.data?.valid || !TASK_TYPES.some((t) => t.id === run.data.task_type)) return null;
+      const g = run.data;
+
+      // Cross-check: the same card computed by Going Rate's own code from the graph's task type.
+      const card = buildCard(records, g.task_type, theAsk);
+      const localCue = card.overall;
+      card.label = labelFor(g.task_type);
+      card.provenance = provenance(records, g.task_type);
+      card.overall = g.cue ?? card.overall;
+      card.explanation = g.explanation ? { text: g.explanation, source: "graph", requestId: run.runId } : undefined;
+      const localSummary = kiteTaskSummary(task_summary, { ...card, overall: localCue });
+      card.kite_task_summary = typeof g.kite_task_summary === "string" && g.kite_task_summary.length <= 240 ? g.kite_task_summary : localSummary;
+      const near = (a, b) => a == null || b == null ? a == b : Math.abs(a - b) < 0.011;
+      card.graph = {
+        id: env.GRAPH_PRICE_ID, run_ids: runs, ms: run.ms,
+        agrees_with_code: g.cue === localCue && near(g.suggested?.total_usd, card.suggestion?.total_usd) && near(g.suggested?.per_tx_usd, card.suggestion?.per_tx_usd),
+        local_cue: localCue,
+      };
+      card.serv = { model: SERV_MODEL, via: "graph", graph_id: env.GRAPH_PRICE_ID, classify_request_id: run.runId, explain_request_id: run.runId };
+      const classification = { ok: true, task_type: g.task_type, confidence: "graph", reason: "Graph 1: decision step", requestId: run.runId };
+      const check_id = crypto.randomUUID();
+      const check = { check_id, task_summary, payment_context, ask: theAsk, classification, at: new Date().toISOString() };
+      await store.putCheck(check_id, check);
+      return json({ ...check, card });
     }
 
     async function handleCard({ task_summary, payment_context, classification, ask }) {
