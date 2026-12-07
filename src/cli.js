@@ -64,10 +64,14 @@ function printCard(check) {
     console.log(`│ Suggested: ${money(c.suggestion.per_tx_usd)} per payment, ${money(c.suggestion.total_usd)} total, ${c.suggestion.ttl_hours}h`);
   }
   if (c.explanation) {
-    const by = c.explanation.source === "serv" ? `SERV Reasoning, ${c.serv.model}` : "template (SERV unavailable)";
+    const by = c.explanation.source === "graph" ? "SERV Graph Sharding" : c.explanation.source === "serv" ? `SERV Reasoning, ${c.serv.model}` : "template (SERV unavailable)";
     console.log(`│ Why (${by}): ${c.explanation.text}`);
   }
-  if (c.serv?.classify_request_id) console.log(`│ SERV request ids: classify ${c.serv.classify_request_id}${c.serv.explain_request_id ? `, explain ${c.serv.explain_request_id}` : ""}`);
+  if (c.graph) {
+    console.log(`│ Graph ${c.graph.id}, run ${c.graph.run_ids.at(-1)} · Going Rate's code ${c.graph.agrees_with_code ? "agrees" : `disagrees (code: ${c.graph.local_cue})`}`);
+  } else if (c.serv?.classify_request_id) {
+    console.log(`│ SERV request ids: classify ${c.serv.classify_request_id}${c.serv.explain_request_id ? `, explain ${c.serv.explain_request_id}` : ""}`);
+  }
   console.log(`└${line}\n`);
 }
 
