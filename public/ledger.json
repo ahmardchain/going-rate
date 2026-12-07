@@ -18,7 +18,15 @@
    "tx_hash": "0x69291749e0821e3a8e68895849b29d97e86341d883c4a190ce89b69ce55de4f2",
    "tx_url": "https://basescan.org/tx/0x69291749e0821e3a8e68895849b29d97e86341d883c4a190ce89b69ce55de4f2",
    "session_id": "agent_session_01a1d77e-4fae-7b76-a6ae-d8cae726c046",
-   "activity_id": "act-routing-pa-26d99ff1cdf4fdfade4d7e4af40039e85d75dae1e29fe7cb55d365a41608d0ef"
+   "activity_id": "act-routing-pa-26d99ff1cdf4fdfade4d7e4af40039e85d75dae1e29fe7cb55d365a41608d0ef",
+   "settle": {
+    "outcome": "paid",
+    "learn": true,
+    "delta_pct": 36,
+    "note": "Payment settled at $1.33, $0.35 above listing; the next ask should account for the higher charge.",
+    "run_id": "4dd8bcda-dc83-46df-ac3e-97e2ecd0a024",
+    "graph_id": "gr_085e4a3e4237b20f"
+   }
   },
   {
    "at": "2026-11-14T00:14:16.824797Z",
@@ -36,7 +44,15 @@
    "tx_hash": "0x5fe6930e4da52a53d63ba6180eafb027be475feca2347a253430e04e76bfb823",
    "tx_url": "https://basescan.org/tx/0x5fe6930e4da52a53d63ba6180eafb027be475feca2347a253430e04e76bfb823",
    "session_id": "agent_session_01a1d765-7db7-723d-ac2d-92de6dc7bdb0",
-   "activity_id": "act-routing-pa-aafad565e81b2f641587646baef10fdede41b5c05f385b01da56cb3cc477dc7f"
+   "activity_id": "act-routing-pa-aafad565e81b2f641587646baef10fdede41b5c05f385b01da56cb3cc477dc7f",
+   "settle": {
+    "outcome": "paid",
+    "learn": true,
+    "delta_pct": 0,
+    "note": "Payment settled; the charge was below the $0.12 individual payment cap.",
+    "run_id": "95aa59b6-f69e-4d8e-b055-0cbf52e90e70",
+    "graph_id": "gr_085e4a3e4237b20f"
+   }
   },
   {
    "at": "2026-11-14T00:14:10.569089Z",
@@ -54,7 +70,15 @@
    "tx_hash": "0x11eed619dde8a116cecb533a2468b1b0dcc05441609e1351be4a6b5f3648cd00",
    "tx_url": "https://basescan.org/tx/0x11eed619dde8a116cecb533a2468b1b0dcc05441609e1351be4a6b5f3648cd00",
    "session_id": "agent_session_01a1d765-5ce4-727c-be55-e9e402cb5308",
-   "activity_id": "act-routing-pa-42c8313a8481c0ccc536b8e43d4763fde0b198c85c71a9c27eacf1d3d9a28825"
+   "activity_id": "act-routing-pa-42c8313a8481c0ccc536b8e43d4763fde0b198c85c71a9c27eacf1d3d9a28825",
+   "settle": {
+    "outcome": "paid",
+    "learn": true,
+    "delta_pct": 79,
+    "note": "The payment settled at $0.07, above listing, so the next ask should account for the higher observed charge.",
+    "run_id": "b4959bdc-175c-403b-9557-73323ea5cb7f",
+    "graph_id": "gr_085e4a3e4237b20f"
+   }
   },
   {
    "at": "2026-11-14T00:11:41.723553Z",
@@ -72,7 +96,15 @@
    "tx_hash": "0x1148e23d5bd6c3e2b7122cab9bef7ae235444278635673e7d2f2694db310a21e",
    "tx_url": "https://basescan.org/tx/0x1148e23d5bd6c3e2b7122cab9bef7ae235444278635673e7d2f2694db310a21e",
    "session_id": "agent_session_01a1d765-3047-747c-b379-81ed1645bf0a",
-   "activity_id": "act-routing-pa-60f39edbda97ab8597f76f8f49c8e89acc3347c599371e02b87fa48fbc475099"
+   "activity_id": "act-routing-pa-60f39edbda97ab8597f76f8f49c8e89acc3347c599371e02b87fa48fbc475099",
+   "settle": {
+    "outcome": "paid",
+    "learn": true,
+    "delta_pct": -60,
+    "note": "Payment settled for $0.00, below the listing price; the next ask can reflect this lower observed cost.",
+    "run_id": "6d39ec98-01c8-4843-ac05-1a745ee3b0d5",
+    "graph_id": "gr_085e4a3e4237b20f"
+   }
   },
   {
    "at": "2026-11-14T00:11:28.343956Z",
@@ -90,7 +122,15 @@
    "tx_hash": "0xa4e1fab61a502434c5a277128bd9462d642e0b0ae70cf858dc3270bda5b199de",
    "tx_url": "https://basescan.org/tx/0xa4e1fab61a502434c5a277128bd9462d642e0b0ae70cf858dc3270bda5b199de",
    "session_id": "agent_session_01a1d765-0957-7d2b-b9e2-76e558f6ed8d",
-   "activity_id": "act-routing-pa-4c3acb7c88b88590ce2fd49a880393b03415e3c46f6037e0941c675e809c65bf"
+   "activity_id": "act-routing-pa-4c3acb7c88b88590ce2fd49a880393b03415e3c46f6037e0941c675e809c65bf",
+   "settle": {
+    "outcome": "paid",
+    "learn": true,
+    "delta_pct": 0,
+    "note": "Payment settled for $0.01, matching the listing; this supports the current ask.",
+    "run_id": "49bda707-d78b-47bc-8b58-79f96dcf01e1",
+    "graph_id": "gr_085e4a3e4237b20f"
+   }
   },
   {
    "at": "2026-11-14T00:11:25.100123Z",
@@ -108,7 +148,15 @@
    "tx_hash": null,
    "tx_url": null,
    "session_id": "agent_session_01a1d764-ccf7-78d3-a4cd-386140e176e0",
-   "activity_id": "act-routing-pa-696632c37096db609b0bf60c7152a81e92699789076e21d8152d5be85401e5cd"
+   "activity_id": "act-routing-pa-696632c37096db609b0bf60c7152a81e92699789076e21d8152d5be85401e5cd",
+   "settle": {
+    "outcome": "pending",
+    "learn": false,
+    "delta_pct": 0,
+    "note": "The payment is pending; the reported charge is $0.01.",
+    "run_id": "cd3f932b-da3d-4d81-9c7c-3ab2cccf0d24",
+    "graph_id": "gr_085e4a3e4237b20f"
+   }
   },
   {
    "at": "2026-09-30T10:20:04.751266Z",
@@ -127,7 +175,15 @@
    "tx_url": null,
    "session_id": "agent_session_01a0f1d3-b62d-70fb-843b-dbb770a5b5c3",
    "activity_id": "activity_01a0f1d4-1b0f-742b-b8d9-f17b2e705ccc",
-   "classified_from": "request_url"
+   "classified_from": "request_url",
+   "settle": {
+    "outcome": "pending",
+    "learn": false,
+    "delta_pct": null,
+    "note": "The payment is pending, so its result remains unknown.",
+    "run_id": "4b1d0c1b-f6c5-4207-be70-2fd484cac8f9",
+    "graph_id": "gr_085e4a3e4237b20f"
+   }
   }
  ],
  "by_type": {
@@ -166,5 +222,6 @@
    "charged_max": 0.007,
    "last_paid_at": "2026-11-14T00:11:28.343956Z"
   }
- }
+ },
+ "settled_by_graph": "gr_085e4a3e4237b20f"
 }
