@@ -270,8 +270,11 @@ async function main() {
     const byActivity = new Map(events.map((e) => [e.id, e]));
     const bySession = new Map(sessions.map((s) => [s.id, s]));
     for (const row of ledger.rows) {
-      const kite = byActivity.get(row.activity_id);
-      if (!kite) continue;
+      const event = byActivity.get(row.activity_id);
+      if (!event) continue;
+      // The shape graph 2's prompt describes: routing, session and transaction at the top
+      // level (kpass activity nests them under details), plus the event's status.
+      const kite = { kind: event.kind, status: event.status, occurred_at: event.occurred_at, chain: event.chain, ...(event.details ?? {}) };
       const policy = bySession.get(row.session_id)?.delegation?.payment_policy ?? {};
       const s = bySession.get(row.session_id);
       const input = {

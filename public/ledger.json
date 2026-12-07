@@ -23,9 +23,9 @@
     "outcome": "paid",
     "learn": true,
     "delta_pct": 36,
-    "note": "Payment settled at $1.33, $0.35 above listing; the next ask should account for the higher charge.",
-    "run_id": "4dd8bcda-dc83-46df-ac3e-97e2ecd0a024",
-    "graph_id": "gr_085e4a3e4237b20f"
+    "note": "Paid $1.33, $0.35 above list; account for the higher price in the next spending ask.",
+    "run_id": "5d885f28-0025-4cb4-8746-302f1e6fea46",
+    "graph_id": "gr_1af83bbdeea167a0"
    }
   },
   {
@@ -49,9 +49,9 @@
     "outcome": "paid",
     "learn": true,
     "delta_pct": 0,
-    "note": "Payment settled; the charge was below the $0.12 individual payment cap.",
-    "run_id": "95aa59b6-f69e-4d8e-b055-0cbf52e90e70",
-    "graph_id": "gr_085e4a3e4237b20f"
+    "note": "Call paid with a $0.001 charge.",
+    "run_id": "df42b572-f55a-4d43-addd-1ecba3af4aca",
+    "graph_id": "gr_1af83bbdeea167a0"
    }
   },
   {
@@ -75,9 +75,9 @@
     "outcome": "paid",
     "learn": true,
     "delta_pct": 79,
-    "note": "The payment settled at $0.07, above listing, so the next ask should account for the higher observed charge.",
-    "run_id": "b4959bdc-175c-403b-9557-73323ea5cb7f",
-    "graph_id": "gr_085e4a3e4237b20f"
+    "note": "The payment settled, so account for the observed difference from list in the next ask.",
+    "run_id": "d4498960-0b1a-44ef-b5c0-0b967eeb533d",
+    "graph_id": "gr_1af83bbdeea167a0"
    }
   },
   {
@@ -101,9 +101,9 @@
     "outcome": "paid",
     "learn": true,
     "delta_pct": -60,
-    "note": "Payment settled for $0.00, below the listing price; the next ask can reflect this lower observed cost.",
-    "run_id": "6d39ec98-01c8-4843-ac05-1a745ee3b0d5",
-    "graph_id": "gr_085e4a3e4237b20f"
+    "note": "Paid $0.002, substantially below list; future spending asks should reflect this lower observed price.",
+    "run_id": "439c9346-5f71-42a7-b987-db62f2aee7cc",
+    "graph_id": "gr_1af83bbdeea167a0"
    }
   },
   {
@@ -127,9 +127,9 @@
     "outcome": "paid",
     "learn": true,
     "delta_pct": 0,
-    "note": "Payment settled for $0.01, matching the listing; this supports the current ask.",
-    "run_id": "49bda707-d78b-47bc-8b58-79f96dcf01e1",
-    "graph_id": "gr_085e4a3e4237b20f"
+    "note": "The payment settled.",
+    "run_id": "ad208639-3e4b-409e-8992-3d3a7a09e058",
+    "graph_id": "gr_1af83bbdeea167a0"
    }
   },
   {
@@ -153,9 +153,9 @@
     "outcome": "pending",
     "learn": false,
     "delta_pct": 0,
-    "note": "The payment is pending; the reported charge is $0.01.",
-    "run_id": "cd3f932b-da3d-4d81-9c7c-3ab2cccf0d24",
-    "graph_id": "gr_085e4a3e4237b20f"
+    "note": "Payment is pending; $0.01 is reported, so final settlement remains unconfirmed.",
+    "run_id": "cc7d0953-3387-48c9-b307-547a27683243",
+    "graph_id": "gr_1af83bbdeea167a0"
    }
   },
   {
@@ -177,12 +177,12 @@
    "activity_id": "activity_01a0f1d4-1b0f-742b-b8d9-f17b2e705ccc",
    "classified_from": "request_url",
    "settle": {
-    "outcome": "pending",
+    "outcome": "paid",
     "learn": false,
     "delta_pct": null,
-    "note": "The payment is pending, so its result remains unknown.",
-    "run_id": "4b1d0c1b-f6c5-4207-be70-2fd484cac8f9",
-    "graph_id": "gr_085e4a3e4237b20f"
+    "note": "The call was paid for $0.0000, leaving $0.01 of per-transaction headroom.",
+    "run_id": "58e7a3c7-6412-4d38-ab82-4826e3ba4ee9",
+    "graph_id": "gr_1af83bbdeea167a0"
    }
   }
  ],
@@ -223,5 +223,5 @@
    "last_paid_at": "2026-11-14T00:11:28.343956Z"
   }
  },
- "settled_by_graph": "gr_085e4a3e4237b20f"
+ "settled_by_graph": "gr_1af83bbdeea167a0"
 }
