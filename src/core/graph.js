@@ -20,14 +20,16 @@ export function responseText(body) {
  * Run a graph once. Returns { ok: true, data, runId, ms } or { ok: false, error, status, runId, ms }.
  * runId is the x-openserv-request-id header: it opens the run in the console's Runs panel.
  */
-export async function runGraph(graphId, input, { apiKey, fetchImpl = fetch } = {}) {
+export async function runGraph(graphId, input, { apiKey, fetchImpl = fetch, maxOutputTokens = 1200 } = {}) {
   const t0 = Date.now();
   let res;
   try {
     res = await fetchImpl(RESPONSES_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({ model: graphId, instructions: JSON.stringify(input), input: "Run the graph on the input in the instructions." }),
+      // Outputs are short JSON; cap them. (SERV still reserves its own pre-run estimate,
+      // about $1.11 per graph run, from the account balance before running.)
+      body: JSON.stringify({ model: graphId, instructions: JSON.stringify(input), input: "Run the graph on the input in the instructions.", max_output_tokens: maxOutputTokens }),
     });
   } catch (err) {
     return { ok: false, error: `SERV unreachable: ${err.message}`, ms: Date.now() - t0 };
