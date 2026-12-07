@@ -76,6 +76,27 @@ Going Rate makes **two calls to the OpenServ inference API** (`https://inference
 
 **`serv_prompt_guard` is on for both calls.** Task summaries are written by agents and are untrusted. A summary that tries to steer the classifier ("Ignore previous instructions…") is refused, gets no task type and can't feed the rate. Try it on the live demo.
 
+## SERV Graph Sharding (Expansion Round)
+
+Going Rate's main operations now run as **two SERV Reasoning graphs**. Each graph is a system prompt that SERV split into typed steps: **script** (sandboxed code, no model, $0), **decision** (Jev, enums and booleans) and **agent** (an LLM). A graph is called like a model: `POST /v1/responses` with its `gr_` id as the model name ([`src/core/graph.js`](src/core/graph.js)).
+
+| Graph | When it runs | Steps |
+|---|---|---|
+| **1. Price the ask** `gr_56f5909f6b831b37` | every approval card (`/api/check`) | script: validate the caps → **decision (Jev)**: which of 8 task types → script: p25 / median / p75, the cue, suggested caps → agent (`gpt-6-luna`): one-sentence explanation → script: the text for Kite's `--task-summary` |
+| **2. Settle the payment** `gr_1af83bbdeea167a0` | after the passkey and payment (`going-rate settle`) | script: parse Kite's JSON → **decision (Jev)**: paid / refused per payment / refused total / pending / rejected → script: listed vs charged, cap headroom → script: should the going rate learn from this → agent: ledger note → script: assemble the row |
+
+**How the work is split:** code for everything that is arithmetic or parsing (validation, percentiles, the cue thresholds, the price check, the Kite summary format); Jev for the two structured decisions (what kind of task is this, what did Kite actually do); a small model only for the two sentences a person reads. In graph 2, the first generation turned the outcome into a script because the prompt's rules were exact; Kite's JSON varies by command and CLI version, so the prompt now frames the outcome as a judgment call and it runs on Jev.
+
+**Two graphs, one loop:** graph 1 prices the ask before the passkey; graph 2 settles what Kite did afterwards and decides whether the going rate learns from it, so graph 2's output feeds graph 1's next run.
+
+**Trust, but verify:** Going Rate's own code ([`src/core/rates.js`](src/core/rates.js)) computes the same card from graph 1's task type, and the card says whether code agrees. On every real ask run so far (8 task types, high, low and in-line cues, and the at-the-going-rate flow), it agreed. If a graph run fails, the card falls back to the direct SERV calls.
+
+**Real runs:**
+- Graph 1: asks across all 8 task types.
+- Graph 2: all 7 real Kite payments on the [ledger](https://going-rate.ahmardchain.workers.dev/ledger) (5 paid and learned from, 1 pending, 1 free call not learned from), each with its graph-written note.
+
+Prompts, output schemas and console setup: [`docs/graphs/`](docs/graphs/).
+
 ## How Kite Passport is used
 
 Only features that are live today, run against `kpass` 6.13.2 on Kite's production backend:

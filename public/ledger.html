@@ -18,7 +18,7 @@
 
   <section class="more">
     <h2>Payments</h2>
-    <p class="honest" style="margin-top:0">Listed is the price in Kite's service catalog. Charged is what Kite's activity records for the call. The task type comes from SERV Reasoning.</p>
+    <p class="honest" style="margin-top:0">Listed is the price in Kite's service catalog. Charged is what Kite's activity records for the call. The task type comes from SERV Reasoning. The last column is SERV Graph Sharding: graph 2 ("Settle the payment") read Kite's raw JSON for each row, decided the outcome on Jev, ran the price check as code, and wrote the note.</p>
     <div class="panel wide"><table id="payments"><tr><td>Loading…</td></tr></table></div>
   </section>
 
@@ -67,7 +67,7 @@ Promise.all([
     <div><b data-ticker="${(verified.records ?? []).length}">${(verified.records ?? []).length}</b><span>Kite-verified session decisions</span></div>`;
   tickAll($("#stats"));
 
-  $("#payments").innerHTML = `<tr><th>Time</th><th>Task type</th><th>Service</th><th class="num">Listed</th><th class="num">Charged</th><th>Charged vs listed</th><th>Transaction</th></tr>` +
+  $("#payments").innerHTML = `<tr><th>Time</th><th>Task type</th><th>Service</th><th class="num">Listed</th><th class="num">Charged</th><th>Charged vs listed</th><th>Transaction</th><th>Settled by graph 2</th></tr>` +
     (rows.length ? rows.map((r) => `<tr>
       <td>${when(r.at)}</td><td>${esc(label(r.task_type))}</td>
       <td>${esc(r.service)}<div class="fine" style="margin:0">${esc(r.task_summary ?? r.request_url)}</div></td>
@@ -75,7 +75,10 @@ Promise.all([
       <td class="num">${r.status === "completed" ? `<b>${money(r.charged_usd)}</b>` : `${money(r.charged_usd)}<div><span class="tag">${esc(r.status)}</span></div>`}</td>
       <td>${r.status === "completed" ? diff(r.listed_usd, r.charged_usd) : "–"}</td>
       <td>${r.tx_url ? `<a href="${esc(r.tx_url)}" target="_blank" rel="noopener">${esc(r.tx_hash.slice(0, 10))}…</a>` : r.tx_hash ? esc(r.tx_hash.slice(0, 12)) + "…" : `<span class="fine">${r.charged_usd === 0 ? "free call, no transfer" : "not settled yet"}</span>`}</td>
-    </tr>`).join("") : `<tr><td colspan="7">No payments yet.</td></tr>`);
+      <td>${r.settle ? `<span class="tag ${r.settle.outcome === "paid" ? "good" : r.settle.outcome === "pending" ? "" : "bad"}">${esc(r.settle.outcome.replace(/_/g, " "))}</span>
+        <span class="tag ${r.settle.learn ? "good" : ""}">${r.settle.learn ? "rate learns" : "not learned"}</span>
+        <div class="fine" style="margin:4px 0 0">${esc(r.settle.note)}</div>` : '<span class="fine">–</span>'}</td>
+    </tr>`).join("") : `<tr><td colspan="8">No payments yet.</td></tr>`);
 
   const bt = Object.entries(ledger.by_type ?? {});
   $("#bytype").innerHTML = `<tr><th>Task type</th><th class="num">Paid calls</th><th class="num">Charged per call (min / median / max)</th><th>Last paid</th></tr>` +
