@@ -18,8 +18,8 @@ Code does everything that is arithmetic or parsing; Jev takes the structured dec
 
 ## Turn it on
 
-- Hosted demo: set `GRAPH_PRICE_ID` (and `GRAPH_SETTLE_ID`) as Worker variables.
-- Local: `GRAPH_PRICE_ID=gr_... GRAPH_SETTLE_ID=gr_... SERV_API_KEY=... npm run dev`
+- Hosted demo: both ids are set in `wrangler.toml` under `[vars]`, so every deploy runs cards through graph 1.
+- Local: `GRAPH_PRICE_ID=gr_... GRAPH_SETTLE_ID=gr_... SERV_API_KEY=... npm run dev` (behind an HTTPS proxy, add `NODE_USE_ENV_PROXY=1`)
 - Settle every real payment on the ledger: `GRAPH_SETTLE_ID=gr_... SERV_API_KEY=... node src/cli.js settle`
 
 If a graph run fails, the card falls back to the direct SERV calls, so the demo never breaks.

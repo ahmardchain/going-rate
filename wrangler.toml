@@ -15,3 +15,10 @@ binding = "GOING_RATE"
 # Variables and Secrets) or with:
 #   npx wrangler secret put SERV_API_KEY
 #   npx wrangler secret put INGEST_TOKEN   (optional, for verified Kite outcomes)
+
+# SERV Graph Sharding graph ids (OpenServ console). They are model names, not secrets.
+# With GRAPH_PRICE_ID set, every approval card runs through graph 1 ("Price the ask");
+# if a graph run fails, the card falls back to the direct SERV calls.
+[vars]
+GRAPH_PRICE_ID = "gr_56f5909f6b831b37"
+GRAPH_SETTLE_ID = "gr_1af83bbdeea167a0"
