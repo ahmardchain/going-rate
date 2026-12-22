@@ -273,9 +273,14 @@ async function main() {
     const [events, sessions] = await Promise.all([kp.paymentEvents(), kp.userSessions()]);
     const byActivity = new Map(events.map((e) => [e.id, e]));
     const bySession = new Map(sessions.map((s) => [s.id, s]));
+    // Settled rows are kept (each graph run costs SERV credits); pass --all to settle every row again.
+    const all = process.argv.includes("--all");
+    let ran = 0, kept = 0;
     for (const row of ledger.rows) {
       const event = byActivity.get(row.activity_id);
       if (!event) continue;
+      if (row.settle && !all) { kept++; continue; }
+      ran++;
       // The shape graph 2's prompt describes: routing, session and transaction at the top
       // level (kpass activity nests them under details), plus the event's status.
       const kite = { kind: event.kind, status: event.status, occurred_at: event.occurred_at, chain: event.chain, ...(event.details ?? {}) };
@@ -294,7 +299,7 @@ async function main() {
     }
     ledger.settled_by_graph = env.GRAPH_SETTLE_ID;
     writeFileSync(LEDGER_JSON, JSON.stringify(ledger, null, 1) + "\n");
-    console.log("Wrote graph notes into public/ledger.json.");
+    console.log(`Graph 2 ran on ${ran} payment(s), kept ${kept} already settled. Wrote public/ledger.json; the next deploy's cards use what graph 2 learned.`);
     return;
   }
 

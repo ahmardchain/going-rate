@@ -89,6 +89,15 @@ Going Rate's main operations now run as **two SERV Reasoning graphs**. Each grap
 
 **Two graphs, one loop:** graph 1 prices the ask before the passkey; graph 2 settles what Kite did afterwards and decides whether the going rate learns from it, so graph 2's output feeds graph 1's next run.
 
+**What the loop learns** ([`src/core/learned.js`](src/core/learned.js)): every payment graph 2 marks `paid` with `learn: true` sets a price floor for its task type, the highest real charge Kite made for one call. Approval percentiles can't see real prices, so the card applies the floor after graph 1 runs:
+- an ask whose per-payment cap is below that charge is cued **low**, with the real charge and its Base transaction as the reason (Kite would refuse that payment with `session_rule_exceeded`)
+- the suggested per-payment cap never goes below it
+- graph 1's agreement with Going Rate's code is checked before the floor is applied, so the cross-check stays like for like
+
+Example from the live site: a $1 video cap is cued low because graph 2 learned that Kite charged $1.33 for one video call (listed at $0.98). `going-rate settle` adds new payments; rows already settled are kept unless you pass `--all`.
+
+![Approval card with the price graph 2 learned from a real Kite payment](docs/img/card-learned.png)
+
 **Trust, but verify:** Going Rate's own code ([`src/core/rates.js`](src/core/rates.js)) computes the same card from graph 1's task type, and the card says whether code agrees. On every real ask run so far (8 task types, high, low and in-line cues, and the at-the-going-rate flow), it agreed. If a graph run fails, the card falls back to the direct SERV calls.
 
 **Real runs:**

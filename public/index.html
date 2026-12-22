@@ -148,13 +148,14 @@ function renderCard(check) {
   $("#sheet").innerHTML = `
     <div class="kicker">Before you approve · Going Rate</div>
     <h3>${esc(check.task_summary)}</h3>
-    <div class="type">${esc(c.label)} · classified by SERV (${esc(check.classification.confidence)} confidence)</div>
+    <div class="type">${esc(c.label)} · ${c.graph ? "classified by graph 1's Jev decision step" : `classified by SERV (${esc(check.classification.confidence)} confidence)`}</div>
     <span class="cue ${c.overall}">${CUE[c.overall]}</span>
     <table>
       <tr><th></th><th>Agent asks</th><th>Usually approved</th><th>Cue</th></tr>
       ${row("Per payment", "per_tx_usd", money)}${row("Total", "total_usd", money)}${row("Duration", "ttl_hours", hrs)}
     </table>
     <ul class="notes">${c.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+    ${c.learned ? `<div class="learned"><b>Learned from a real Kite payment</b> · graph 2 settled it and chose to learn from it: ${esc(c.label ?? c.task_type)} was charged ${money(c.learned.floor_usd)}${c.learned.evidence?.listed_usd != null ? ` (listed ${money(c.learned.evidence.listed_usd)})` : ""}${c.learned.evidence?.tx_url ? ` · <a href="${esc(c.learned.evidence.tx_url)}" target="_blank" rel="noopener">transaction</a>` : ""}. ${c.learned.ask_below_floor ? "This ask's per-payment cap is below that." : "This ask covers it."}</div>` : ""}
     ${c.suggestion && c.overall !== "in_line" ? `<div class="suggest"><b>Going rate ask:</b> ${money(c.suggestion.per_tx_usd)} per payment, ${money(c.suggestion.total_usd)} total, ${c.suggestion.ttl_hours}h</div>` : ""}
     ${c.graph ? `<div class="serv">
       <div class="who">SERV Graph Sharding · ${esc(c.graph.id)}</div>

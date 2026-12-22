@@ -8,6 +8,12 @@ import { classify, explain, explanationFacts, SERV_MODEL } from "./core/serv.js"
 import { buildCard, goingRate, suggestedCaps, kiteTaskSummary } from "./core/rates.js";
 import { TASK_TYPES, labelFor } from "./core/taxonomy.js";
 import { runGraph, compactPool } from "./core/graph.js";
+// Real Kite payments, each settled by graph 2. Its learn decisions set a price floor per task type.
+import ledger from "../public/ledger.json" with { type: "json" };
+import { learnedPrices, applyLearned, withFloor } from "./core/learned.js";
+
+const LEARNED = learnedPrices(ledger.rows);
+const suggestFor = (records, taskType) => withFloor(suggestedCaps(goingRate(records, taskType)), LEARNED[taskType]);
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
@@ -58,7 +64,8 @@ export async function handle(request, env, store) {
 
   try {
     if (url.pathname === "/api/config") {
-      return json({ model: SERV_MODEL, task_types: TASK_TYPES, seed_note: seed.note, seed_records: seed.records.length, verified_records: verified.records.length, verified_updated_at: verified.updated_at, graphs: { price: env.GRAPH_PRICE_ID ?? null, settle: env.GRAPH_SETTLE_ID ?? null } });
+      return json({ model: SERV_MODEL, task_types: TASK_TYPES, seed_note: seed.note, seed_records: seed.records.length, verified_records: verified.records.length, verified_updated_at: verified.updated_at, graphs: { price: env.GRAPH_PRICE_ID ?? null, settle: env.GRAPH_SETTLE_ID ?? null },
+        learned_prices: Object.fromEntries(Object.entries(LEARNED).map(([t, l]) => [t, { floor_usd: l.floor_usd, n: l.n, tx_url: l.top?.tx_url ?? null }])) });
     }
 
     // Kite-verified session decisions (real approvals and rejections), for the ledger page.
@@ -74,7 +81,7 @@ export async function handle(request, env, store) {
         const real = records.filter((x) => x.task_type === t.id && x.kite_verified).map((x) => x.at).sort();
         return { task_type: t.id, label: t.label, n: r.n, enough: r.enough, provenance: provenance(records, t.id), last_verified_at: real.at(-1) ?? null,
           median: { per_tx_usd: r.per_tx_usd.median, total_usd: r.total_usd.median, ttl_hours: r.ttl_hours.median },
-          suggestion: suggestedCaps(r) };
+          suggestion: suggestFor(records, t.id), learned_floor_usd: LEARNED[t.id]?.floor_usd ?? null };
       }));
     }
 
@@ -83,7 +90,7 @@ export async function handle(request, env, store) {
       const { task_summary, classification } = await classifyOrFail(body, env);
       if (!classification.ok) return json({ task_summary, classification, suggestion: null });
       const records = await pool(store, sid);
-      return json({ task_summary, classification, label: labelFor(classification.task_type), suggestion: suggestedCaps(goingRate(records, classification.task_type)) });
+      return json({ task_summary, classification, label: labelFor(classification.task_type), suggestion: suggestFor(records, classification.task_type) });
     }
 
     // The approval card: requested caps vs the going rate for this task type.
@@ -106,7 +113,7 @@ export async function handle(request, env, store) {
 
       const { task_summary, payment_context, classification } = await classifyOrFail(body, env);
       if (atRate && classification.ok) {
-        const sug = suggestedCaps(goingRate(await pool(store, sid), classification.task_type));
+        const sug = suggestFor(await pool(store, sid), classification.task_type);
         if (!sug) return json({ task_summary, classification, card: null, error: "no going rate for this task type yet" });
         return handleCard({ task_summary, payment_context, classification, ask: sug });
       }
@@ -130,7 +137,8 @@ export async function handle(request, env, store) {
         const probe = await runGraph(env.GRAPH_PRICE_ID, { task_summary, payment_context, ask: { per_tx_usd: 1, total_usd: 1, ttl_hours: 1 }, pool: compact }, opts);
         runs.push(probe.runId);
         if (!probe.ok || !probe.data?.suggested) return null;
-        theAsk = probe.data.suggested;
+        // Graph 1's suggestion, raised if graph 2 learned a higher real charge for this type.
+        theAsk = TASK_TYPES.some((t) => t.id === probe.data.task_type) ? withFloor(probe.data.suggested, LEARNED[probe.data.task_type]) : probe.data.suggested;
       }
       const run = await runGraph(env.GRAPH_PRICE_ID, { task_summary, payment_context, ask: theAsk, pool: compact }, opts);
       runs.push(run.runId);
@@ -152,6 +160,9 @@ export async function handle(request, env, store) {
         agrees_with_code: g.cue === localCue && near(g.suggested?.total_usd, card.suggestion?.total_usd) && near(g.suggested?.per_tx_usd, card.suggestion?.per_tx_usd),
         local_cue: localCue,
       };
+      // Graph 2's learned price, applied after the cross-check so agreement compares graph 1 with code like for like.
+      applyLearned(card, LEARNED[g.task_type]);
+      if (card.learned?.changed_cue) card.kite_task_summary = kiteTaskSummary(task_summary, card);
       card.serv = { model: SERV_MODEL, via: "graph", graph_id: env.GRAPH_PRICE_ID, classify_request_id: run.runId, explain_request_id: run.runId };
       const classification = { ok: true, task_type: g.task_type, confidence: "graph", reason: "Graph 1: decision step", requestId: run.runId };
       const check_id = crypto.randomUUID();
@@ -171,6 +182,7 @@ export async function handle(request, env, store) {
       const card = buildCard(records, classification.task_type, ask);
       card.label = labelFor(classification.task_type);
       card.provenance = provenance(records, classification.task_type);
+      applyLearned(card, LEARNED[classification.task_type]);
       // SERV call #2: one sentence explaining the card. Numbers come from code.
       if (card.rate.enough) {
         const d = card.dims;
